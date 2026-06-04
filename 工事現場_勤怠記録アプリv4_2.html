@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>工事現場 勤怠記録アプリ</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#ffffff;--bg2:#f5f5f4;--bg3:#eeede9;
+  --text:#1a1a18;--text2:#6b6b67;--text3:#9a9a96;
+  --border:rgba(0,0,0,0.12);--border2:rgba(0,0,0,0.22);
+  --blue:#185FA5;--blue-bg:#E6F1FB;--blue-text:#0C447C;
+  --green:#3B6D11;--red:#A32D2D;--red-bg:#FCEBEB;
+  --orange:#B85C00;--orange-bg:#FEF3E2;
+  --radius:8px;--radius-lg:12px;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#1e1e1c;--bg2:#2a2a28;--bg3:#333330;
+  --text:#f0ede6;--text2:#9a9a96;--text3:#6b6b67;
+  --border:rgba(255,255,255,0.12);--border2:rgba(255,255,255,0.22);
+  --blue-bg:#0c2a48;--blue-text:#85B7EB;--red-bg:#3d1515;--orange-bg:#3d2200;
+}}
+body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Yu Gothic UI',sans-serif;background:var(--bg3);color:var(--text);font-size:14px;line-height:1.6;min-height:100vh;}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 60px;}
+
+/* ===== ユーザー選択画面 ===== */
+#user-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:80vh;gap:20px;}
+.user-screen-title{font-size:20px;font-weight:700;color:var(--text);}
+.user-screen-sub{font-size:13px;color:var(--text2);margin-top:-12px;}
+.user-list{width:100%;max-width:360px;display:flex;flex-direction:column;gap:8px;}
+.user-item{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border:0.5px solid var(--border2);border-radius:var(--radius-lg);padding:14px 16px;cursor:pointer;transition:all 0.15s;}
+.user-item:hover{border-color:var(--blue);background:var(--blue-bg);}
+.user-item-name{font-size:15px;font-weight:600;color:var(--text);}
+.user-item-meta{font-size:11px;color:var(--text3);margin-top:2px;}
+.user-item-del{background:none;border:none;cursor:pointer;color:var(--text3);font-size:14px;padding:4px 6px;border-radius:4px;}
+.user-item-del:hover{color:var(--red);background:var(--red-bg);}
+.new-user-form{width:100%;max-width:360px;display:flex;gap:8px;}
+.new-user-form input{flex:1;border:0.5px solid var(--border2);border-radius:var(--radius);padding:9px 12px;font-size:14px;background:var(--bg);color:var(--text);font-family:inherit;}
+.new-user-form input:focus{outline:none;border-color:var(--blue);}
+
+/* ===== ヘッダー ===== */
+.header{display:flex;align-items:center;gap:12px;margin-bottom:20px;padding-bottom:14px;border-bottom:0.5px solid var(--border2);}
+.header-icon{width:38px;height:38px;background:var(--blue);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.header-icon svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.header-text h1{font-size:16px;font-weight:700;color:var(--text);}
+.header-text p{font-size:11px;color:var(--text2);margin-top:1px;}
+.header-user{margin-left:auto;display:flex;align-items:center;gap:8px;}
+.user-badge{font-size:13px;font-weight:700;color:var(--blue);background:var(--blue-bg);padding:4px 12px;border-radius:var(--radius);}
+.switch-user-btn{background:none;border:0.5px solid var(--border2);border-radius:var(--radius);padding:4px 10px;font-size:11px;cursor:pointer;color:var(--text2);font-family:inherit;}
+.switch-user-btn:hover{background:var(--bg2);}
+
+/* ===== タブ ===== */
+.tabs{display:flex;gap:4px;margin-bottom:18px;flex-wrap:wrap;}
+.tab{padding:6px 13px;border:0.5px solid var(--border2);border-radius:var(--radius);font-size:13px;cursor:pointer;background:transparent;color:var(--text2);transition:all 0.15s;font-family:inherit;}
+.tab:hover{background:var(--bg2);}
+.tab.active{background:var(--blue-bg);color:var(--blue-text);border-color:var(--blue);font-weight:700;}
+.view{display:none;}.view.active{display:block;}
+
+/* ===== カード ===== */
+.card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:18px;margin-bottom:14px;}
+.sec-label{font-size:11px;color:var(--text3);font-weight:700;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:10px;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+@media(max-width:480px){.row2,.row3{grid-template-columns:1fr;}}
+.field{display:flex;flex-direction:column;gap:4px;}
+.field label{font-size:12px;color:var(--text2);font-weight:600;}
+.field input,.field textarea,.field select{width:100%;border:0.5px solid var(--border2);border-radius:var(--radius);padding:8px 10px;font-size:13px;background:var(--bg);color:var(--text);font-family:inherit;transition:border-color 0.15s;}
+.field input:focus,.field textarea:focus,.field select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(24,95,165,0.1);}
+.field textarea{resize:vertical;min-height:64px;}
+.wd-badge{display:inline-block;padding:2px 9px;border-radius:var(--radius);font-size:12px;font-weight:700;margin-top:4px;}
+.time-summary{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--text2);}
+.time-summary span{font-weight:700;}
+.ts-total span{color:var(--text);}
+.ts-break span{color:var(--orange);}
+.ts-jitsu span{color:var(--blue);font-size:13px;}
+
+/* ===== 工事行 ===== */
+.kouji-row{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:8px;position:relative;}
+.kouji-row-top{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin-bottom:8px;align-items:end;}
+.kouji-row-bottom{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;}
+.kouji-hours-display{font-size:12px;color:var(--blue);font-weight:700;white-space:nowrap;padding:8px 0;}
+.kouji-pct{font-size:11px;color:var(--text3);}
+.remove-btn{padding:7px 10px;border-radius:var(--radius);border:0.5px solid var(--border2);background:transparent;color:var(--text3);cursor:pointer;font-size:13px;line-height:1;transition:all 0.15s;height:34px;align-self:flex-end;}
+.remove-btn:hover{color:var(--red);background:var(--red-bg);border-color:var(--red);}
+.add-kouji-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:var(--radius);border:0.5px dashed var(--border2);background:transparent;color:var(--blue);cursor:pointer;font-size:12px;font-weight:700;transition:all 0.15s;margin-top:4px;font-family:inherit;}
+.add-kouji-btn:hover{background:var(--blue-bg);border-color:var(--blue);}
+.hours-alloc-hint{font-size:11px;color:var(--text3);margin-bottom:8px;}
+.alloc-warning{font-size:11px;color:var(--red);font-weight:600;margin-top:4px;}
+
+/* ===== ボタン ===== */
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;}
+.btn{padding:8px 16px;border-radius:var(--radius);font-size:13px;font-weight:700;cursor:pointer;border:0.5px solid var(--border2);background:transparent;color:var(--text);display:inline-flex;align-items:center;gap:5px;transition:all 0.15s;font-family:inherit;}
+.btn:hover{background:var(--bg2);}
+.btn:active{transform:scale(0.98);}
+.btn.primary{background:var(--blue);color:#fff;border-color:var(--blue);}
+.btn.primary:hover{background:#0C447C;}
+.btn.success{background:var(--green);color:#fff;border-color:var(--green);}
+.btn.success:hover{background:#27500A;}
+
+/* ===== 一覧 ===== */
+.filter-bar{display:flex;gap:8px;margin-bottom:12px;}
+.filter-bar input{flex:1;border:0.5px solid var(--border2);border-radius:var(--radius);padding:8px 11px;font-size:13px;background:var(--bg);color:var(--text);font-family:inherit;}
+.filter-bar input:focus{outline:none;border-color:var(--blue);}
+.list-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.rec-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:13px 14px;margin-bottom:8px;}
+.rec-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.rec-tags{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:var(--radius);}
+.tag-sun{background:var(--red-bg);color:var(--red);}
+.tag-sat{background:var(--blue-bg);color:var(--blue-text);}
+.tag-week{background:var(--bg2);color:var(--text2);}
+.tag-h{background:var(--blue-bg);color:var(--blue-text);}
+.rec-times{display:grid;grid-template-columns:repeat(4,auto);gap:4px 14px;font-size:12px;margin-bottom:8px;}
+.kv{display:flex;gap:4px;}
+.kk{color:var(--text3);min-width:46px;}
+.kv2{color:var(--text);}
+.kouji-section{border-top:0.5px solid var(--border);padding-top:8px;margin-top:2px;}
+.kouji-item{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12px;border-bottom:0.5px solid var(--border);flex-wrap:wrap;}
+.kouji-item:last-child{border-bottom:none;}
+.kouji-no{color:var(--text3);min-width:70px;}
+.kouji-name{color:var(--text);flex:1;}
+.kouji-h{font-weight:700;color:var(--blue);white-space:nowrap;}
+.kouji-pct-tag{font-size:10px;color:var(--text3);background:var(--bg2);padding:1px 6px;border-radius:4px;}
+.rec-task{margin-top:6px;font-size:12px;color:var(--text2);}
+.del-btn{background:none;border:none;cursor:pointer;color:var(--text3);font-size:15px;padding:2px 4px;border-radius:4px;line-height:1;}
+.del-btn:hover{color:var(--red);}
+.empty{text-align:center;padding:40px 20px;color:var(--text3);font-size:13px;}
+
+/* ===== 月次 ===== */
+.month-nav{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.month-nav button{background:var(--bg);border:0.5px solid var(--border2);border-radius:var(--radius);padding:5px 12px;cursor:pointer;color:var(--text);font-size:16px;font-family:inherit;}
+.month-nav button:hover{background:var(--bg2);}
+.month-label{font-size:17px;font-weight:700;color:var(--text);flex:1;text-align:center;}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
+@media(max-width:480px){.stat-grid{grid-template-columns:repeat(2,1fr);}}
+.stat-card{background:var(--bg2);border-radius:var(--radius);padding:12px 13px;}
+.stat-lbl{font-size:11px;color:var(--text2);margin-bottom:5px;}
+.stat-val{font-size:20px;font-weight:700;color:var(--text);line-height:1;}
+.stat-unit{font-size:11px;font-weight:400;color:var(--text2);margin-left:2px;}
+.sec-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:10px;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:4px;}
+.cal-hdr{text-align:center;font-size:11px;color:var(--text3);padding:3px 0;font-weight:600;}
+.cal-hdr.sun{color:var(--red);}.cal-hdr.sat{color:var(--blue);}
+.cal-day{border-radius:var(--radius);padding:4px 2px;text-align:center;font-size:11px;min-height:36px;display:flex;flex-direction:column;align-items:center;gap:1px;}
+.cal-day .d-n{font-size:12px;}
+.cal-day .d-h{font-size:10px;font-weight:700;}
+.cal-day.worked{background:var(--blue-bg);}
+.cal-day.worked .d-n{color:var(--blue-text);font-weight:700;}
+.cal-day.worked .d-h{color:var(--blue);}
+.cal-day.sun-c .d-n{color:var(--red);}
+.cal-day.sat-c .d-n{color:var(--blue);}
+.cal-day.today-c{outline:2px solid var(--blue);}
+.cal-day.empty-c{opacity:0;pointer-events:none;}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:12px;}
+.bar-lbl{min-width:110px;max-width:110px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.bar-track{flex:1;height:8px;background:var(--bg3);border-radius:4px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:4px;background:var(--blue);transition:width 0.4s;}
+.bar-v{min-width:52px;text-align:right;color:var(--text);font-weight:700;}
+table.kt{width:100%;border-collapse:collapse;font-size:12px;}
+table.kt th{text-align:left;color:var(--text2);font-weight:700;padding:7px 8px;border-bottom:0.5px solid var(--border2);font-size:11px;}
+table.kt td{padding:7px 8px;border-bottom:0.5px solid var(--border);color:var(--text);}
+table.kt tr:last-child td{border-bottom:none;}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--blue);color:#fff;padding:9px 22px;border-radius:var(--radius);font-size:13px;font-weight:600;opacity:0;transition:opacity 0.3s;pointer-events:none;z-index:9999;white-space:nowrap;}
+#toast.show{opacity:1;}#toast.err{background:var(--red);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ユーザー選択画面 -->
+<div id="user-screen">
+  <div style="text-align:center;">
+    <div style="width:52px;height:52px;background:var(--blue);border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
+      <svg width="26" height="26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </div>
+    <div class="user-screen-title">工事現場 勤怠記録</div>
+    <div class="user-screen-sub" style="margin-top:6px;">使用する人を選んでください</div>
+  </div>
+  <div class="user-list" id="user-list"></div>
+  <div class="new-user-form">
+    <input type="text" id="new-user-input" placeholder="新しい名前を入力…" maxlength="20"/>
+    <button class="btn primary" onclick="addUser()">＋ 追加</button>
+  </div>
+</div>
+
+<!-- メイン画面 -->
+<div id="main-screen" style="display:none;">
+  <div class="header">
+    <div class="header-icon">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </div>
+    <div class="header-text">
+      <h1>工事現場 勤怠記録</h1>
+      <p id="today-disp"></p>
+    </div>
+    <div class="header-user">
+      <span class="user-badge" id="current-user-badge"></span>
+      <button class="switch-user-btn" onclick="switchUser()">切替</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="sw('entry')" id="tab-entry">✏️ 記録入力</button>
+    <button class="tab" onclick="sw('list')" id="tab-list">📋 記録一覧<span id="cnt-badge"></span></button>
+    <button class="tab" onclick="sw('month')" id="tab-month">📊 月次集計</button>
+  </div>
+
+  <!-- 記録入力 -->
+  <div class="view active" id="view-entry">
+    <div class="card">
+      <div class="sec-label">日付・時間</div>
+      <div class="row3" style="margin-bottom:10px;">
+        <div class="field">
+          <label>日付</label>
+          <input type="date" id="f-date"/>
+          <span class="wd-badge" id="wd-badge"></span>
+        </div>
+        <div class="field">
+          <label>勤務開始</label>
+          <input type="time" id="f-start" value="08:00"/>
+        </div>
+        <div class="field">
+          <label>退勤時間</label>
+          <input type="time" id="f-end" value="17:00"/>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>休憩時間（分）</label>
+          <input type="number" id="f-break" min="0" max="480" step="15" value="60" placeholder="例: 60"/>
+        </div>
+      </div>
+      <div class="time-summary" id="time-summary">
+        <div class="ts-total">総拘束: <span id="ts-total">—</span></div>
+        <div class="ts-break">休憩: <span id="ts-break">—</span></div>
+        <div class="ts-jitsu">実働: <span id="ts-jitsu">—</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-label">工事情報・時間配分</div>
+      <div class="hours-alloc-hint" id="alloc-hint">実働時間を入力すると工事ごとの時間を配分できます</div>
+      <div id="kouji-list"></div>
+      <div id="alloc-warning" class="alloc-warning" style="display:none;"></div>
+      <button class="add-kouji-btn" onclick="addKoujiRow()">＋ 工事を追加</button>
+    </div>
+
+    <div class="card">
+      <div class="sec-label">業務内容</div>
+      <div class="field">
+        <label>当日の業務内容（全体メモ）</label>
+        <textarea id="f-task" placeholder="例: 基礎コンクリート打設、安全点検、資材搬入確認など"></textarea>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn primary" onclick="saveRec()">💾 保存する</button>
+      <button class="btn" onclick="clearForm()">↺ クリア</button>
+      <button class="btn success" onclick="exportCSV()">📤 CSV出力</button>
+    </div>
+  </div>
+
+  <!-- 記録一覧 -->
+  <div class="view" id="view-list">
+    <div class="filter-bar">
+      <input type="text" id="f-filter" placeholder="🔍 工事番号・工事名・業務内容で絞り込み…" oninput="renderList()"/>
+    </div>
+    <div class="list-header">
+      <span style="font-size:14px;font-weight:700;color:var(--text);">記録一覧</span>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span style="font-size:12px;color:var(--text2);" id="list-total"></span>
+        <button class="btn success" onclick="exportCSV()" style="padding:5px 11px;font-size:12px;">📤 CSV</button>
+      </div>
+    </div>
+    <div id="rec-container"></div>
+  </div>
+
+  <!-- 月次集計 -->
+  <div class="view" id="view-month">
+    <div class="month-nav">
+      <button onclick="prevM()">‹</button>
+      <span class="month-label" id="month-label"></span>
+      <button onclick="nextM()">›</button>
+    </div>
+    <div class="stat-grid" id="stat-cards"></div>
+    <div class="card">
+      <div class="sec-title">📅 カレンダー（出勤状況）</div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <p style="font-size:11px;color:var(--text3);margin-top:6px;">青塗り＝出勤日、数字は実働時間</p>
+    </div>
+    <div class="card">
+      <div class="sec-title">📊 工事別 稼働時間</div>
+      <div id="kouji-bars"></div>
+    </div>
+    <div class="card">
+      <div class="sec-title">📋 工事別 明細</div>
+      <div id="kouji-table"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn success" onclick="exportMonthCSV()">📤 月次CSV出力</button>
+      <button class="btn" onclick="exportCSV()">📤 全件CSV出力</button>
+    </div>
+  </div>
+</div><!-- /main-screen -->
+</div><!-- /wrap -->
+<div id="toast"></div>
+
+<script>
+// ===== 定数・状態 =====
+const WD=['日','月','火','水','木','金','土'];
+const WD_COL={'日':{bg:'#FCEBEB',color:'#A32D2D'},'土':{bg:'#E6F1FB',color:'#185FA5'}};
+const USERS_KEY='kouji-users';
+const DATA_KEY=u=>`kouji-data-${u}`;
+
+let users=[];       // [{id,name}]
+let currentUser=null; // {id,name}
+let records=[];
+let curMonth={y:new Date().getFullYear(),m:new Date().getMonth()};
+
+// ===== ストレージ =====
+function loadUsers(){try{const s=localStorage.getItem(USERS_KEY);if(s)users=JSON.parse(s);}catch(e){users=[];}}
+function saveUsers(){localStorage.setItem(USERS_KEY,JSON.stringify(users));}
+function loadRecords(){try{const s=localStorage.getItem(DATA_KEY(currentUser.id));if(s)records=JSON.parse(s);else records=[];}catch(e){records=[];}}
+function saveRecords(){localStorage.setItem(DATA_KEY(currentUser.id),JSON.stringify(records));}
+
+// ===== ユーザー管理 =====
+function renderUserList(){
+  const el=document.getElementById('user-list');
+  if(!users.length){
+    el.innerHTML='<p style="text-align:center;font-size:13px;color:var(--text3);">まだ登録されていません</p>';
+    return;
+  }
+  el.innerHTML=users.map(u=>{
+    const recs=JSON.parse(localStorage.getItem(DATA_KEY(u.id))||'[]');
+    return`<div class="user-item" onclick="selectUser('${u.id}')">
+      <div>
+        <div class="user-item-name">👤 ${u.name}</div>
+        <div class="user-item-meta">${recs.length}件の記録</div>
+      </div>
+      <button class="user-item-del" onclick="event.stopPropagation();deleteUser('${u.id}')" title="削除">🗑</button>
+    </div>`;
+  }).join('');
+}
+
+function addUser(){
+  const inp=document.getElementById('new-user-input');
+  const name=inp.value.trim();
+  if(!name){showToast('名前を入力してください',1);return;}
+  if(users.find(u=>u.name===name)){showToast('同じ名前が既に存在します',1);return;}
+  const id='user_'+Date.now();
+  users.push({id,name});
+  saveUsers();
+  inp.value='';
+  renderUserList();
+  showToast(`${name} を追加しました`);
+}
+
+function deleteUser(id){
+  const u=users.find(x=>x.id===id);
+  if(!u)return;
+  if(!confirm(`「${u.name}」のデータをすべて削除しますか？`))return;
+  localStorage.removeItem(DATA_KEY(id));
+  users=users.filter(x=>x.id!==id);
+  saveUsers();
+  renderUserList();
+  showToast('削除しました');
+}
+
+function selectUser(id){
+  currentUser=users.find(u=>u.id===id);
+  if(!currentUser)return;
+  loadRecords();
+  document.getElementById('user-screen').style.display='none';
+  document.getElementById('main-screen').style.display='block';
+  document.getElementById('current-user-badge').textContent='👤 '+currentUser.name;
+  const now=new Date();
+  document.getElementById('today-disp').textContent=now.toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
+  document.getElementById('f-date').value=todayStr();
+  initKoujiRows();
+  updateTimeSummary();
+  updCnt();
+  sw('entry');
+}
+
+function switchUser(){
+  document.getElementById('main-screen').style.display='none';
+  document.getElementById('user-screen').style.display='flex';
+  currentUser=null;records=[];
+  renderUserList();
+}
+
+// ===== ユーティリティ =====
+function todayStr(){return new Date().toISOString().split('T')[0];}
+function calcMins(s,e){if(!s||!e)return 0;const[sh,sm]=s.split(':').map(Number),[eh,em]=e.split(':').map(Number);const m=(eh*60+em)-(sh*60+sm);return m>0?m:0;}
+function minsToStr(m){if(!m)return'—';const h=Math.floor(m/60),r=m%60;return r===0?`${h}時間`:`${h}時間${r}分`;}
+function minsToStrShort(m){if(!m)return'0h';const h=Math.floor(m/60),r=m%60;return r===0?`${h}h`:`${h}h${r}m`;}
+function getWd(d){return WD[new Date(d+'T00:00:00').getDay()];}
+function jitsuMins(r){return Math.max(0,calcMins(r.start,r.end)-(r.breakMins||0));}
+
+// ===== 時間サマリー更新 =====
+function updateTimeSummary(){
+  const s=document.getElementById('f-start').value,e=document.getElementById('f-end').value;
+  const brk=parseInt(document.getElementById('f-break').value)||0;
+  const total=calcMins(s,e),jitsu=Math.max(0,total-brk);
+  document.getElementById('ts-total').textContent=minsToStr(total);
+  document.getElementById('ts-break').textContent=brk?`${brk}分`:'なし';
+  document.getElementById('ts-jitsu').textContent=minsToStr(jitsu);
+  updateKoujiAllocDisplay(jitsu);
+
+  const d=document.getElementById('f-date').value,b=document.getElementById('wd-badge');
+  if(d){const wd=getWd(d),c=WD_COL[wd]||{bg:'var(--bg2)',color:'var(--text2)'};b.textContent=`（${wd}曜日）`;b.style.background=c.bg;b.style.color=c.color;}
+  else b.textContent='';
+}
+
+// ===== 工事行管理 =====
+function addKoujiRow(no='',nm='',mins=0,task=''){
+  const list=document.getElementById('kouji-list');
+  const div=document.createElement('div');div.className='kouji-row';
+  const idx=list.children.length+1;
+  const jitsu=getJitsuMins();
+  div.innerHTML=`
+    <div class="kouji-row-top">
+      <div class="field"><label>工事番号</label><input class="k-no" type="text" placeholder="例: 2024-001" value="${escHtml(no)}"/></div>
+      <div class="field"><label>工事名</label><input class="k-name" type="text" placeholder="例: ○○ビル新築工事" value="${escHtml(nm)}"/></div>
+      <button class="remove-btn" onclick="removeKoujiRow(this)" title="削除">✕</button>
+    </div>
+    <div class="kouji-row-bottom">
+      <div class="field"><label>当工事の稼働時間（分）</label><input class="k-mins" type="number" min="0" max="999" step="15" value="${mins||''}" placeholder="例: 240（=4時間）" oninput="updateKoujiAllocDisplay(getJitsuMins())"/></div>
+      <div class="kouji-hours-display k-hdisp">${mins?minsToStr(mins)+(jitsu?` <span class="kouji-pct">(${Math.round(mins/jitsu*100)}%)</span>`:''):'—'}</div>
+    </div>
+    <div class="field" style="margin-top:6px;"><label>この工事の業務メモ（任意）</label><input class="k-task" type="text" placeholder="例: 型枠組立、配筋確認など" value="${escHtml(task)}"/></div>`;
+  if(list.children.length===0) div.querySelector('.remove-btn').style.visibility='hidden';
+  list.appendChild(div);
+  updateKoujiAllocDisplay(getJitsuMins());
+}
+
+function removeKoujiRow(btn){
+  const row=btn.closest('.kouji-row');
+  row.remove();
+  // 最初の行のremoveボタンを非表示に
+  const rows=document.querySelectorAll('#kouji-list .kouji-row');
+  if(rows.length>0) rows[0].querySelector('.remove-btn').style.visibility='hidden';
+  updateKoujiAllocDisplay(getJitsuMins());
+}
+
+function initKoujiRows(){
+  document.getElementById('kouji-list').innerHTML='';
+  addKoujiRow();
+}
+
+function getJitsuMins(){
+  const s=document.getElementById('f-start').value,e=document.getElementById('f-end').value;
+  const brk=parseInt(document.getElementById('f-break').value)||0;
+  return Math.max(0,calcMins(s,e)-brk);
+}
+
+function updateKoujiAllocDisplay(jitsuTotal){
+  const rows=document.querySelectorAll('#kouji-list .kouji-row');
+  let allocTotal=0;
+  rows.forEach(r=>{
+    const m=parseInt(r.querySelector('.k-mins').value)||0;
+    allocTotal+=m;
+    const disp=r.querySelector('.k-hdisp');
+    if(m>0){
+      const pct=jitsuTotal>0?Math.round(m/jitsuTotal*100):0;
+      disp.innerHTML=`${minsToStr(m)}<span class="kouji-pct"> (${pct}%)</span>`;
+    } else {
+      disp.textContent='—';
+    }
+  });
+  // 配分チェック
+  const warn=document.getElementById('alloc-warning');
+  const hint=document.getElementById('alloc-hint');
+  if(jitsuTotal>0 && allocTotal>0){
+    hint.textContent=`実働 ${minsToStr(jitsuTotal)} に対して配分済: ${minsToStr(allocTotal)}`;
+    if(allocTotal>jitsuTotal){
+      warn.textContent=`⚠️ 配分合計（${minsToStr(allocTotal)}）が実働時間（${minsToStr(jitsuTotal)}）を超えています`;
+      warn.style.display='block';
+    } else if(allocTotal<jitsuTotal){
+      warn.textContent=`ℹ️ 未配分: ${minsToStr(jitsuTotal-allocTotal)}`;
+      warn.style.display='block';warn.style.color='var(--text3)';
+    } else {
+      warn.style.display='none';
+    }
+  } else {
+    hint.textContent='実働時間を入力すると工事ごとの時間を配分できます';
+    warn.style.display='none';
+  }
+}
+
+function escHtml(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+// ===== 保存 =====
+function saveRec(){
+  const date=document.getElementById('f-date').value;
+  const start=document.getElementById('f-start').value,end=document.getElementById('f-end').value;
+  const breakMins=parseInt(document.getElementById('f-break').value)||0;
+  const task=document.getElementById('f-task').value.trim();
+  if(!date){showToast('日付を入力してください',1);return;}
+  if(!start||!end){showToast('勤務時間を入力してください',1);return;}
+  const rows=document.querySelectorAll('#kouji-list .kouji-row');
+  const koujiList=[];
+  rows.forEach(r=>{
+    const no=r.querySelector('.k-no').value.trim();
+    const nm=r.querySelector('.k-name').value.trim();
+    const mins=parseInt(r.querySelector('.k-mins').value)||0;
+    const ktask=r.querySelector('.k-task').value.trim();
+    if(no||nm) koujiList.push({no,name:nm,mins,task:ktask});
+  });
+  if(!koujiList.length){showToast('工事番号または工事名を入力してください',1);return;}
+  records.unshift({id:Date.now(),date,wd:getWd(date),start,end,breakMins,koujiList,task});
+  saveRecords();showToast('記録を保存しました！');clearForm();updCnt();
+}
+
+function clearForm(){
+  document.getElementById('f-date').value=todayStr();
+  document.getElementById('f-start').value='08:00';
+  document.getElementById('f-end').value='17:00';
+  document.getElementById('f-break').value='60';
+  document.getElementById('f-task').value='';
+  initKoujiRows();
+  updateTimeSummary();
+}
+
+// ===== タブ切替 =====
+function sw(t){
+  ['entry','list','month'].forEach(v=>{
+    document.getElementById('view-'+v).className='view'+(t===v?' active':'');
+    document.getElementById('tab-'+v).className='tab'+(t===v?' active':'');
+  });
+  if(t==='list')renderList();
+  if(t==='month')renderMonth();
+}
+
+// ===== 一覧 =====
+function renderList(){
+  const q=(document.getElementById('f-filter').value||'').toLowerCase();
+  const f=records.filter(r=>!q||(r.koujiList||[]).some(k=>k.no.toLowerCase().includes(q)||k.name.toLowerCase().includes(q)||(k.task||'').toLowerCase().includes(q))||(r.task||'').toLowerCase().includes(q));
+  const c=document.getElementById('rec-container');
+  if(!f.length){c.innerHTML='<div class="empty"><div style="font-size:32px;margin-bottom:10px;">📭</div>記録がありません</div>';document.getElementById('list-total').textContent='';return;}
+  let tot=0;f.forEach(r=>tot+=jitsuMins(r));
+  document.getElementById('list-total').textContent=`合計実働 ${minsToStr(tot)}（${f.length}件）`;
+  c.innerHTML=f.map(r=>{
+    const dt=new Date(r.date+'T00:00:00').toLocaleDateString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit'});
+    const wc=WD_COL[r.wd]||null;
+    const wdCls=r.wd==='日'?'tag-sun':r.wd==='土'?'tag-sat':'tag-week';
+    const wdStyle=wc?`style="background:${wc.bg};color:${wc.color};"`:''
+    const jm=jitsuMins(r);
+    const kl=r.koujiList||[];
+    const koujiHTML=kl.map(k=>{
+      const pct=jm>0&&k.mins>0?Math.round(k.mins/jm*100):0;
+      return`<div class="kouji-item">
+        <span class="kouji-no">${k.no||'—'}</span>
+        <span class="kouji-name">${k.name||'—'}</span>
+        ${k.mins?`<span class="kouji-h">${minsToStr(k.mins)}</span><span class="kouji-pct-tag">${pct}%</span>`:''}
+        ${k.task?`<span style="font-size:11px;color:var(--text3);width:100%;padding-top:2px;">📝 ${k.task}</span>`:''}
+      </div>`;
+    }).join('');
+    return`<div class="rec-card">
+      <div class="rec-top">
+        <div class="rec-tags">
+          <span class="rec-date">${dt}</span>
+          <span class="tag ${wdCls}" ${wdStyle}>${r.wd}曜</span>
+          <span class="tag tag-h">実働 ${minsToStr(jm)}</span>
+        </div>
+        <button class="del-btn" onclick="delRec(${r.id})">🗑</button>
+      </div>
+      <div class="rec-times">
+        <div class="kv"><span class="kk">開始</span><span class="kv2">${r.start}</span></div>
+        <div class="kv"><span class="kk">退勤</span><span class="kv2">${r.end}</span></div>
+        <div class="kv"><span class="kk">休憩</span><span class="kv2">${r.breakMins?r.breakMins+'分':'なし'}</span></div>
+        <div class="kv"><span class="kk">実働</span><span class="kv2" style="font-weight:700;color:var(--blue);">${minsToStr(jm)}</span></div>
+      </div>
+      <div class="kouji-section">${koujiHTML}</div>
+      ${r.task?`<div class="rec-task">📝 ${r.task}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function delRec(id){
+  if(!confirm('この記録を削除しますか？'))return;
+  records=records.filter(r=>r.id!==id);saveRecords();renderList();updCnt();showToast('削除しました');
+}
+function updCnt(){document.getElementById('cnt-badge').textContent=records.length>0?` (${records.length})`:''; }
+
+// ===== 月次集計 =====
+function prevM(){curMonth.m--;if(curMonth.m<0){curMonth.m=11;curMonth.y--;}renderMonth();}
+function nextM(){curMonth.m++;if(curMonth.m>11){curMonth.m=0;curMonth.y++;}renderMonth();}
+
+function renderMonth(){
+  const{y,m}=curMonth;
+  document.getElementById('month-label').textContent=`${y}年 ${m+1}月`;
+  const mr=records.filter(r=>{const d=new Date(r.date+'T00:00:00');return d.getFullYear()===y&&d.getMonth()===m;});
+  let totalMins=0;const workDays=new Set();const koujiMap={};
+  mr.forEach(r=>{
+    const jm=jitsuMins(r);totalMins+=jm;workDays.add(r.date);
+    const kl=r.koujiList||[];
+    kl.forEach(k=>{
+      const key=(k.no?k.no+' ':'')+( k.name||'未記入');
+      if(!koujiMap[key])koujiMap[key]={mins:0,days:new Set()};
+      // 工事ごとの時間が入力されていればそれを使う、なければ按分
+      const km=k.mins||( kl.length>0?Math.round(jm/kl.length):0);
+      koujiMap[key].mins+=km;koujiMap[key].days.add(r.date);
+    });
+  });
+  const dim=new Date(y,m+1,0).getDate(),avgMins=workDays.size>0?Math.round(totalMins/workDays.size):0;
+  document.getElementById('stat-cards').innerHTML=`
+    <div class="stat-card"><div class="stat-lbl">📅 出勤日数</div><div class="stat-val">${workDays.size}<span class="stat-unit">/ ${dim}日</span></div></div>
+    <div class="stat-card"><div class="stat-lbl">⏱ 総実働時間</div><div class="stat-val">${Math.floor(totalMins/60)}<span class="stat-unit">時間${totalMins%60>0?totalMins%60+'分':''}</span></div></div>
+    <div class="stat-card"><div class="stat-lbl">📈 平均実働時間</div><div class="stat-val">${Math.floor(avgMins/60)}<span class="stat-unit">時間${avgMins%60>0?avgMins%60+'分':''}</span></div></div>
+    <div class="stat-card"><div class="stat-lbl">🏗 担当工事数</div><div class="stat-val">${Object.keys(koujiMap).length}<span class="stat-unit">件</span></div></div>`;
+
+  const dateMinMap={};mr.forEach(r=>{dateMinMap[r.date]=(dateMinMap[r.date]||0)+jitsuMins(r);});
+  const workedDates=new Set(mr.map(r=>r.date));
+  const todS=todayStr();
+  let cal=['日','月','火','水','木','金','土'].map((d,i)=>`<div class="cal-hdr${i===0?' sun':i===6?' sat':''}">${d}</div>`).join('');
+  for(let i=0;i<new Date(y,m,1).getDay();i++)cal+=`<div class="cal-day empty-c"></div>`;
+  for(let d=1;d<=dim;d++){
+    const ds=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dow=new Date(ds+'T00:00:00').getDay();
+    const worked=workedDates.has(ds);
+    let cls='cal-day';
+    if(worked)cls+=' worked';
+    else if(dow===0)cls+=' sun-c';
+    else if(dow===6)cls+=' sat-c';
+    if(ds===todS)cls+=' today-c';
+    const hh=worked&&dateMinMap[ds]?`${Math.floor(dateMinMap[ds]/60)}h`:'';
+    cal+=`<div class="${cls}"><span class="d-n">${d}</span>${hh?`<span class="d-h">${hh}</span>`:''}</div>`;
+  }
+  document.getElementById('cal-grid').innerHTML=cal;
+
+  const entries=Object.entries(koujiMap).sort((a,b)=>b[1].mins-a[1].mins);
+  const maxM=entries.length>0?entries[0][1].mins:1;
+  document.getElementById('kouji-bars').innerHTML=entries.length===0?'<p style="font-size:12px;color:var(--text3);">データなし</p>':
+    entries.map(([k,v])=>`<div class="bar-row"><div class="bar-lbl" title="${k}">${k}</div><div class="bar-track"><div class="bar-fill" style="width:${Math.round(v.mins/maxM*100)}%"></div></div><div class="bar-v">${minsToStr(v.mins)}</div></div>`).join('');
+  document.getElementById('kouji-table').innerHTML=entries.length===0?'<p style="font-size:12px;color:var(--text3);">データなし</p>':
+    `<table class="kt"><thead><tr><th>工事番号・工事名</th><th style="text-align:right;">稼働日数</th><th style="text-align:right;">稼働時間</th></tr></thead><tbody>${entries.map(([k,v])=>`<tr><td>${k}</td><td style="text-align:right;">${v.days.size}日</td><td style="text-align:right;">${minsToStr(v.mins)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+// ===== CSV =====
+function buildCSVRows(recs){
+  const rows=[];
+  recs.forEach(r=>{
+    const jm=jitsuMins(r);
+    const kl=r.koujiList||[];
+    if(kl.length===0){
+      rows.push([currentUser.name,r.date,r.wd+'曜日',r.start,r.end,r.breakMins||0,minsToStr(jm),'','','','',r.task||'']);
+    } else {
+      kl.forEach(k=>{
+        const pct=jm>0&&k.mins?Math.round(k.mins/jm*100):0;
+        rows.push([currentUser.name,r.date,r.wd+'曜日',r.start,r.end,r.breakMins||0,minsToStr(jm),k.no||'',k.name||'',k.mins?minsToStr(k.mins):'',k.mins?pct+'%':'',k.task||'',r.task||'']);
+      });
+    }
+  });
+  return rows;
+}
+const CSV_HDR=['氏名','日付','曜日','開始','退勤','休憩(分)','実働時間','工事番号','工事名','工事別時間','工事別割合','工事メモ','業務内容'];
+function toCSVRow(arr){return arr.map(v=>`"${String(v||'').replace(/"/g,'""')}"`).join(',');}
+function dlCSV(csv,fname){
+  const b=new Blob([csv],{type:'text/csv;charset=utf-8;'}),u=URL.createObjectURL(b),a=document.createElement('a');
+  a.href=u;a.download=fname;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(u);
+  showToast('CSVを出力しました！');
+}
+function exportCSV(){
+  if(!records.length){showToast('出力する記録がありません',1);return;}
+  const rows=buildCSVRows(records).map(toCSVRow);
+  dlCSV('\uFEFF'+CSV_HDR.join(',')+'\n'+rows.join('\n'),`勤怠記録_${currentUser.name}_全件.csv`);
+}
+function exportMonthCSV(){
+  const{y,m}=curMonth;
+  const f=records.filter(r=>{const d=new Date(r.date+'T00:00:00');return d.getFullYear()===y&&d.getMonth()===m;});
+  if(!f.length){showToast('この月のデータがありません',1);return;}
+  const rows=buildCSVRows(f).map(toCSVRow);
+  dlCSV('\uFEFF'+CSV_HDR.join(',')+'\n'+rows.join('\n'),`勤怠記録_${currentUser.name}_${y}年${m+1}月.csv`);
+}
+
+// ===== トースト =====
+function showToast(msg,err){
+  const t=document.getElementById('toast');t.textContent=msg;t.className='toast show'+(err?' err':'');
+  clearTimeout(showToast._t);showToast._t=setTimeout(()=>t.className='toast',2800);
+}
+
+// ===== 初期化 =====
+loadUsers();
+renderUserList();
+
+// イベント
+document.getElementById('f-date').addEventListener('change',updateTimeSummary);
+document.getElementById('f-start').addEventListener('change',updateTimeSummary);
+document.getElementById('f-end').addEventListener('change',updateTimeSummary);
+document.getElementById('f-break').addEventListener('input',updateTimeSummary);
+document.getElementById('new-user-input').addEventListener('keydown',e=>{if(e.key==='Enter')addUser();});
+</script>
+</body>
+</html>
